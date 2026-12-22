@@ -4,6 +4,7 @@ import { connect } from './db.ts';
 import { SessionModel, MemberModel } from './models.ts';
 import { TIMEZONE, OPEN_HOUR, OPEN_MINUTE, CLOSE_HOUR, CLOSE_MINUTE, COLOMBO_OFFSET } from './config.ts';
 import { fail } from './http.ts';
+import { logEvent } from './log.ts';
 
 const COOKIE = 'lt_token';
 const hash = (t: string) => createHash('sha256').update(t).digest('hex');
@@ -16,13 +17,16 @@ export async function getSession() {
   const openingTime = at(OPEN_HOUR, OPEN_MINUTE);
   const closingTime = at(CLOSE_HOUR, CLOSE_MINUTE);
   const find = () => SessionModel.findOneAndUpdate(
-    { date }, { $setOnInsert: { date, openingTime, closingTime, timezone: TIMEZONE, status: 'open' } }, { upsert: true, returnDocument: 'after' });
-  let s;
-  try { s = await find(); } catch (e) { if ((e as { code?: number }).code !== 11000) throw e; s = await find(); } // concurrent first request
+    { date }, { $setOnInsert: { date, openingTime, closingTime, timezone: TIMEZONE, status: 'open' } },
+    { upsert: true, returnDocument: 'after', includeResultMetadata: true });
+  let r;
+  try { r = await find(); } catch (e) { if ((e as { code?: number }).code !== 11000) throw e; r = await find(); } // concurrent first request
+  const s = r.value!;
+  if (!r.lastErrorObject?.updatedExisting) await logEvent('session_created', { date, opens: openingTime.toISOString(), closes: closingTime.toISOString() });
   const now = Date.now(); // server clock is the authority
   const opening = s.openingTime ?? new Date(0);
   const phase: Phase = now >= s.closingTime.getTime() ? 'closed' : now >= opening.getTime() ? 'open' : 'upcoming'; // closed at exactly 10:30:00.000
-  if (phase === 'closed' && s.status !== 'closed') { s.status = 'closed'; await s.save(); }
+  if (phase === 'closed' && s.status !== 'closed') { s.status = 'closed'; await s.save(); await logEvent('session_closed', { date }); }
   return { id: s._id, date: s.date, openingTime: opening, closingTime: s.closingTime, phase };
 }
 

@@ -108,6 +108,23 @@ assert.equal(r.json.session.phase, 'closed');
 assert.equal(team(r.json, 'Team A').total, 650, 'unchanged after close');
 assert.equal((await sessions.findOne({ date }))!.status, 'closed');
 
+// audit log
+const logs = await mongoose.connection.collection('logs').find().sort({ t: 1 }).toArray();
+const of = (e: string) => logs.filter((l) => l.event === e);
+assert.equal(of('team_created').length, 2);
+assert.equal(of('member_joined').length, 9);
+assert.equal(of('vote_submitted').length, 3);
+assert.equal(of('vote_updated').length, 2);
+assert.deepEqual(of('vote_updated')[1].data.previous, { fullQuantity: 2, halfQuantity: 0 });
+assert.equal(of('member_joined')[0].data.name, 'Amal');
+assert.equal(of('member_joined')[0].data.team, 'Team A');
+assert.equal(of('session_closed').length, 1);
+assert.deepEqual(of('vote_rejected').map((l) => l.data.reason).sort(), ['closed', 'not_joined', 'upcoming']);
+assert.ok(of('join_rejected').some((l) => l.data.reason === 'name_taken'));
+assert.ok(of('join_rejected').some((l) => l.data.reason === 'upcoming'));
+assert.ok(of('join_rejected').some((l) => l.data.reason === 'closed'));
+assert.doesNotMatch(JSON.stringify(logs), /lt_token|tokenHash|mongodb(\+srv)?:\/\//i, 'no secrets in logs');
+
 await mongoose.connection.dropDatabase();
 await mongoose.disconnect();
 console.log('e2e ok');

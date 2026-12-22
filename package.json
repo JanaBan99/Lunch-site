@@ -9,7 +9,8 @@
     "test": "node --experimental-strip-types test/calc.test.ts",
     "test:e2e": "node --experimental-strip-types test/e2e.test.ts",
     "lint": "eslint .",
-    "test:ttl": "node --experimental-strip-types test/ttl.test.ts"
+    "test:ttl": "node --experimental-strip-types test/ttl.test.ts",
+    "logs": "node --env-file=.env.local --experimental-strip-types scripts/export-logs.ts"
   },
   "dependencies": {
     "lucide-react": "^1.95.0",

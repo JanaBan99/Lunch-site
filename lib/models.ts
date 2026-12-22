@@ -45,9 +45,18 @@ const Vote = new Schema({
 Vote.index({ sessionId: 1 });
 Vote.index({ updatedAt: 1 }, { expireAfterSeconds: TTL });
 
+// Audit log: small docs, auto-deleted with everything else.
+const Log = new Schema({
+  t: { type: Date, default: Date.now },
+  event: { type: String, required: true },
+  data: { type: Schema.Types.Mixed },
+}, opts);
+Log.index({ t: 1 }, { expireAfterSeconds: TTL });
+
 const m = mongoose.models;
 export const SessionModel = m.VotingSession ?? mongoose.model('VotingSession', VotingSession);
 export const TeamModel = m.Team ?? mongoose.model('Team', Team);
 export const MemberModel = m.Member ?? mongoose.model('Member', Member);
+export const LogModel = m.Log ?? mongoose.model('Log', Log);
 export const VoteModel = m.Vote ?? mongoose.model('Vote', Vote);
 export type Id = Types.ObjectId;
