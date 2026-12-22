@@ -1,0 +1,758 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lunch Together</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary-95': '#C5FFCA',
+        'secondary-60': '#F66018',
+        'secondary-95': '#FFEDE7',
+        'neutral-95': '#EDF2E9',
+        'light-primary': '#00652C',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#15803D',
+        'light-on-primary-container': '#D3FFD5',
+        'light-secondary': '#A73A00',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FD651E',
+        'light-on-secondary-container': '#571A00',
+        'light-tertiary': '#97344A',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#B64C62',
+        'light-on-tertiary-container': '#FFF1F1',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F6FBF2',
+        'light-on-background': '#181D17',
+        'light-surface': '#F6FBF2',
+        'light-surface-dim': '#D6DCD3',
+        'light-surface-bright': '#F6FBF2',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F0F5EC',
+        'light-surface-container': '#EAEFE6',
+        'light-surface-container-high': '#E4EAE1',
+        'light-surface-container-highest': '#DFE4DB',
+        'light-on-surface': '#181D17',
+        'light-surface-variant': '#DAE6D7',
+        'light-on-surface-variant': '#3F493F',
+        'light-outline': '#6F7A6E',
+        'light-outline-variant': '#BECABC',
+        'light-inverse-surface': '#2C322C',
+        'light-inverse-on-surface': '#EDF2E9',
+        'light-inverse-primary': '#79DB8D',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#79DB8D',
+        'dark-on-primary': '#003916',
+        'dark-primary-container': '#15803D',
+        'dark-on-primary-container': '#D3FFD5',
+        'dark-secondary': '#FFB599',
+        'dark-on-secondary': '#5A1C00',
+        'dark-secondary-container': '#F66018',
+        'dark-on-secondary-container': '#320C00',
+        'dark-tertiary': '#FFB2BD',
+        'dark-on-tertiary': '#630A25',
+        'dark-tertiary-container': '#B64C62',
+        'dark-on-tertiary-container': '#FFF1F1',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#0F1510',
+        'dark-on-background': '#DFE4DB',
+        'dark-surface': '#0F1510',
+        'dark-surface-dim': '#0F1510',
+        'dark-surface-bright': '#353B34',
+        'dark-surface-container-lowest': '#0A0F0A',
+        'dark-surface-container-low': '#181D17',
+        'dark-surface-container': '#1B211B',
+        'dark-surface-container-high': '#262B26',
+        'dark-surface-container-highest': '#313630',
+        'dark-on-surface': '#DFE4DB',
+        'dark-surface-variant': '#3F493F',
+        'dark-on-surface-variant': '#BECABC',
+        'dark-outline': '#889487',
+        'dark-outline-variant': '#3F493F',
+        'dark-inverse-surface': '#DFE4DB',
+        'dark-inverse-on-surface': '#2C322C',
+        'dark-inverse-primary': '#006D30',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Afacad Flux"', 'sans-serif'],
+        'headline': ['"Afacad Flux"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] w-full bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <div class="max-w-5xl mx-auto px-gutter-md md:px-gutter-lg py-gutter-lg md:py-gutter-xl flex flex-col gap-section">
+
+      <!-- 1. Header -->
+      <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-gutter-md pb-gutter-lg border-b border-light-outline-variant">
+        <div class="flex flex-col gap-gutter-xs">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="inline-flex items-center justify-center w-9 h-9 rounded bg-secondary-95 text-light-secondary">
+              <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">restaurant</span>
+            </span>
+            <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg" class="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface">Lunch Together</h1>
+          </div>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">
+            Let&#39;s decide what&#39;s for lunch.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-gutter-sm md:justify-end">
+          <div class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest border border-light-outline-variant">
+            <span class="material-symbols-outlined text-body-md text-light-on-surface-variant" aria-hidden="true">calendar_today</span>
+            <span id="current-date" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface tabular-nums">Tue, Dec 22, 2026</span>
+          </div>
+
+          <div class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest border border-light-outline-variant">
+            <span class="material-symbols-outlined text-body-md text-light-secondary" aria-hidden="true">schedule</span>
+            <span id="countdown-text" data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface tabular-nums">Voting closes in 01:24:35</span>
+          </div>
+
+          <span id="voting-status-pill" data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-primary-95 text-light-primary">
+            <span class="w-2 h-2 rounded-full bg-light-primary" aria-hidden="true"></span>
+            <span id="voting-status-label" data-design-text-token="label-md" class="font-label text-label-md">Voting Open (10:30 AM)</span>
+          </span>
+        </div>
+      </header>
+
+      <main class="flex flex-col gap-section">
+
+        <!-- 2. Join or Create a Team -->
+        <section aria-labelledby="team-action-heading" class="flex flex-col gap-gutter-md">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm">
+            <div>
+              <h2 id="team-action-heading" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">
+                Join or Create a Team
+              </h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">
+                Pick your team before placing your lunch vote.
+              </p>
+            </div>
+
+            <!-- Active User Team Banner (shown after joining or creating) -->
+            <div id="active-team-banner" hidden class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md bg-primary-95 border border-light-outline-variant">
+              <span class="material-symbols-outlined text-title-md text-light-primary" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">groups</span>
+              <span id="active-team-summary" data-design-text-token="label-lg" class="font-label text-label-lg text-light-primary"></span>
+              <button id="switch-team-btn" type="button" class="ml-gutter-xs underline font-label text-label-sm text-light-primary hover:text-light-primary-container transition-colors duration-state-change">
+                <span data-design-text-token="label-sm">Change</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="team-setup-card" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md shadow-sm p-gutter-lg flex flex-col gap-gutter-md">
+            <!-- Mode Switcher -->
+            <div class="inline-flex p-gutter-xs rounded bg-light-surface-container-low border border-light-outline-variant self-start" role="tablist" aria-label="Team action">
+              <button id="tab-join" type="button" role="tab" aria-selected="true" class="px-gutter-md py-gutter-xs rounded-sm font-label text-label-lg bg-light-surface-container-lowest text-light-on-surface shadow-sm transition-colors duration-state-change">
+                <span data-design-text-token="label-lg">Join a Team</span>
+              </button>
+              <button id="tab-create" type="button" role="tab" aria-selected="false" class="px-gutter-md py-gutter-xs rounded-sm font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">
+                <span data-design-text-token="label-lg">Create a Team</span>
+              </button>
+            </div>
+
+            <!-- Join Team Form -->
+            <form id="join-team-form" class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md items-end">
+              <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Your name</span>
+                <input id="join-user-name" type="text" required placeholder="e.g. Kasun" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+              </label>
+
+              <label class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Select existing team</span>
+                <select id="join-team-select" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                </select>
+              </label>
+
+              <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm h-10 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">person_add</span>
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Join Team</span>
+              </button>
+            </form>
+
+            <!-- Create Team Form -->
+            <form id="create-team-form" hidden class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md items-end">
+              <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Your name</span>
+                <input id="create-user-name" type="text" required placeholder="e.g. Jananath" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+              </label>
+
+              <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Team name</span>
+                <input id="create-team-name" type="text" required placeholder="e.g. Team C" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+              </label>
+
+              <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm h-10 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">add_circle</span>
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Create Team</span>
+              </button>
+            </form>
+          </div>
+        </section>
+
+        <!-- 3. Food Voting Section -->
+        <section aria-labelledby="food-voting-heading" class="flex flex-col gap-gutter-md">
+          <div class="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-gutter-xs">
+            <h2 id="food-voting-heading" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">
+              Vote for Today&#39;s Lunch
+            </h2>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">
+              Choose your preferred portion quantities and submit before 10:30 AM.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md items-stretch">
+            <!-- FULL PORTION -->
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md shadow-sm overflow-hidden flex flex-col justify-between h-full">
+              <div class="relative">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrB11sBOPzg0uZbwXFO6iy8Qaqrc6yv_55Kvnotk99hQ7KYzjrrbKmlvsc9CjvYoqiLdflD_pOz17MS8NM5eDhgSxh14mpXx-A87xHbu_ME2MmDfkOVnmR6bBlJwV9fEh1Kcdcz-EG2TVGZK3nBafm2SSIlBHNMaOw3smaSOT92-La9pn102PtKGvxm3U6MhMsihN9w2xkaJ0tnzC4YWrAGO5F5j2y9Ne65m99N7j8FKTryjpch745FQO1gF4Q" alt="Full portion rice and curry platter" class="w-full h-48 object-cover">
+                <span data-component-id="badge-food" data-component-type="badge" data-component-variant="warning" class="absolute top-gutter-md left-gutter-md inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-secondary-95 text-light-secondary border border-light-outline-variant">
+                  <span class="material-symbols-outlined text-label-md" aria-hidden="true">group</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">Serves 3 people</span>
+                </span>
+              </div>
+
+              <div class="p-gutter-lg flex flex-col gap-gutter-md flex-1 justify-between">
+                <div class="flex items-start justify-between gap-gutter-md">
+                  <div class="flex flex-col gap-gutter-xs">
+                    <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">FULL PORTION</h3>
+                    <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">
+                      Generous group platter for sharing
+                    </p>
+                  </div>
+                  <div class="text-right">
+                    <span data-design-text-token="headline-md" class="font-headline text-headline-md text-light-secondary tabular-nums">Rs. 350</span>
+                  </div>
+                </div>
+
+                <footer class="pt-gutter-md border-t border-light-outline-variant flex items-center justify-between gap-gutter-md">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Quantity</span>
+                  <div class="inline-flex items-center gap-gutter-sm">
+                    <button id="full-dec" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Decrease full portion quantity" class="inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change">
+                      <span class="material-symbols-outlined text-title-md" aria-hidden="true">remove</span>
+                    </button>
+                    <span id="full-qty" data-design-text-token="title-lg" class="w-8 text-center font-title text-title-lg text-light-on-surface tabular-nums">1</span>
+                    <button id="full-inc" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Increase full portion quantity" class="inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change">
+                      <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+                    </button>
+                  </div>
+                </footer>
+              </div>
+            </article>
+
+            <!-- HALF PORTION -->
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md shadow-sm overflow-hidden flex flex-col justify-between h-full">
+              <div class="relative">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrAl-pm0VDPrRXgYWZPAwsbXeFyA4LpYJPtRzqzIWChvKe9O_NbYPzboR1tBWZp5QvI2aISoifMkZsOW0-0rC3TaIdCJO2ZDoUMIGZoz0M_BzV5A6240HRjbZ2PRplQfEqvPqJ_A5o_XNIxkr8rT1UlvjxEE2ggQGCXnqsRmFLqP7hAZeufCxNbFm2D4YT87rV9ZcjCYdtjMS8iSDBRhlgDStXhSewskph-zmxqnZOt5YkW3RTbW4_ZfZXgLgw" alt="Half portion rice and curry bowl" class="w-full h-48 object-cover">
+                <span data-component-id="badge-food" data-component-type="badge" data-component-variant="warning" class="absolute top-gutter-md left-gutter-md inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-secondary-95 text-light-secondary border border-light-outline-variant">
+                  <span class="material-symbols-outlined text-label-md" aria-hidden="true">group</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">Serves 2 people</span>
+                </span>
+              </div>
+
+              <div class="p-gutter-lg flex flex-col gap-gutter-md flex-1 justify-between">
+                <div class="flex items-start justify-between gap-gutter-md">
+                  <div class="flex flex-col gap-gutter-xs">
+                    <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">HALF PORTION</h3>
+                    <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">
+                      Balanced medium pack for smaller appetites
+                    </p>
+                  </div>
+                  <div class="text-right">
+                    <span data-design-text-token="headline-md" class="font-headline text-headline-md text-light-secondary tabular-nums">Rs. 300</span>
+                  </div>
+                </div>
+
+                <footer class="pt-gutter-md border-t border-light-outline-variant flex items-center justify-between gap-gutter-md">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Quantity</span>
+                  <div class="inline-flex items-center gap-gutter-sm">
+                    <button id="half-dec" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Decrease half portion quantity" class="inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change">
+                      <span class="material-symbols-outlined text-title-md" aria-hidden="true">remove</span>
+                    </button>
+                    <span id="half-qty" data-design-text-token="title-lg" class="w-8 text-center font-title text-title-lg text-light-on-surface tabular-nums">0</span>
+                    <button id="half-inc" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Increase half portion quantity" class="inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change">
+                      <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+                    </button>
+                  </div>
+                </footer>
+              </div>
+            </article>
+          </div>
+
+          <!-- Submit Vote Row & Confirmation -->
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md shadow-sm">
+            <div class="flex flex-col gap-gutter-xs">
+              <span id="vote-selection-summary" data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface tabular-nums">
+                Selected: 1 Full Portion (Rs. 350)
+              </span>
+              <span id="vote-helper-text" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">
+                You can update your vote anytime before 10:30 AM.
+              </span>
+            </div>
+
+            <button id="submit-vote-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-gutter-sm h-11 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">check_circle</span>
+              <span id="submit-vote-label" data-design-text-token="label-lg" class="font-label text-label-lg">Submit My Vote</span>
+            </button>
+          </div>
+
+          <div id="vote-confirmation" hidden role="status" class="flex items-center justify-between gap-gutter-md px-gutter-md py-gutter-sm rounded-md bg-primary-95 border border-light-outline-variant text-light-primary">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">verified</span>
+              <span id="vote-confirmation-text" data-design-text-token="body-md" class="font-body text-body-md"></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. Voting Status Progress -->
+        <section aria-labelledby="voting-progress-heading" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md shadow-sm p-gutter-lg flex flex-col gap-gutter-sm">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <h2 id="voting-progress-heading" data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">
+              Voting Status
+            </h2>
+            <div class="flex items-center gap-gutter-md">
+              <span id="voted-count-text" data-design-text-token="label-lg" class="font-label text-label-lg text-light-primary tabular-nums">
+                7 out of 9 employees have voted
+              </span>
+              <span id="pending-count-text" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant tabular-nums">
+                2 pending votes
+              </span>
+            </div>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-light-surface-container-high overflow-hidden" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="78">
+            <div id="voting-progress-bar" class="h-full rounded-full bg-light-primary transition-all duration-surface-enter" style="width: 77.78%;"></div>
+          </div>
+        </section>
+
+        <!-- 4. Teams Section -->
+        <section aria-labelledby="teams-heading" class="flex flex-col gap-gutter-md">
+          <div class="flex items-baseline justify-between gap-gutter-sm">
+            <h2 id="teams-heading" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">
+              Teams
+            </h2>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">
+              Costs split evenly per team
+            </span>
+          </div>
+
+          <div id="teams-grid" class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md items-stretch">
+            <!-- Rendered dynamically and initialized with Team A & Team B -->
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const FULL_PRICE = 350;
+      const HALF_PRICE = 300;
+
+      const state = {
+        currentUser: null, // { name, teamId }
+        fullQty: 1,
+        halfQty: 0,
+        hasVoted: false,
+        secondsRemaining: 1 * 3600 + 24 * 60 + 35,
+        teams: [
+          {
+            id: 'team-a',
+            name: 'TEAM A',
+            fullCount: 1,
+            halfCount: 1,
+            members: [
+              { name: 'Jananath', voted: true },
+              { name: 'Nimal', voted: true },
+              { name: 'Kasun', voted: true },
+              { name: 'Amal', voted: true },
+              { name: 'Saman', voted: false }
+            ]
+          },
+          {
+            id: 'team-b',
+            name: 'TEAM B',
+            fullCount: 1,
+            halfCount: 1,
+            members: [
+              { name: 'Dilshan', voted: true },
+              { name: 'Tharindu', voted: true },
+              { name: 'Ruwan', voted: true },
+              { name: 'Chamara', voted: false }
+            ]
+          }
+        ]
+      };
+
+      // Elements
+      const countdownEl = document.getElementById('countdown-text');
+      const tabJoin = document.getElementById('tab-join');
+      const tabCreate = document.getElementById('tab-create');
+      const joinForm = document.getElementById('join-team-form');
+      const createForm = document.getElementById('create-team-form');
+      const joinNameInput = document.getElementById('join-user-name');
+      const joinTeamSelect = document.getElementById('join-team-select');
+      const createNameInput = document.getElementById('create-user-name');
+      const createTeamInput = document.getElementById('create-team-name');
+      const activeTeamBanner = document.getElementById('active-team-banner');
+      const activeTeamSummary = document.getElementById('active-team-summary');
+      const switchTeamBtn = document.getElementById('switch-team-btn');
+      const teamSetupCard = document.getElementById('team-setup-card');
+
+      const fullQtyEl = document.getElementById('full-qty');
+      const halfQtyEl = document.getElementById('half-qty');
+      const fullIncBtn = document.getElementById('full-inc');
+      const fullDecBtn = document.getElementById('full-dec');
+      const halfIncBtn = document.getElementById('half-inc');
+      const halfDecBtn = document.getElementById('half-dec');
+      const voteSummaryEl = document.getElementById('vote-selection-summary');
+      const submitVoteBtn = document.getElementById('submit-vote-btn');
+      const submitVoteLabel = document.getElementById('submit-vote-label');
+      const voteConfirmationEl = document.getElementById('vote-confirmation');
+      const voteConfirmationTextEl = document.getElementById('vote-confirmation-text');
+
+      const votedCountText = document.getElementById('voted-count-text');
+      const pendingCountText = document.getElementById('pending-count-text');
+      const votingProgressBar = document.getElementById('voting-progress-bar');
+      const teamsGrid = document.getElementById('teams-grid');
+
+      function formatCountdown(secs) {
+        const h = String(Math.floor(secs / 3600)).padStart(2, '0');
+        const m = String(Math.floor((secs % 3600) / 60)).padStart(2, '0');
+        const s = String(secs % 60).padStart(2, '0');
+        return `Voting closes in ${h}:${m}:${s}`;
+      }
+
+      setInterval(() => {
+        if (state.secondsRemaining > 0) {
+          state.secondsRemaining -= 1;
+          countdownEl.textContent = formatCountdown(state.secondsRemaining);
+        }
+      }, 1000);
+
+      function switchTab(mode) {
+        const isJoin = mode === 'join';
+        tabJoin.setAttribute('aria-selected', String(isJoin));
+        tabCreate.setAttribute('aria-selected', String(!isJoin));
+
+        if (isJoin) {
+          tabJoin.className = 'px-gutter-md py-gutter-xs rounded-sm font-label text-label-lg bg-light-surface-container-lowest text-light-on-surface shadow-sm transition-colors duration-state-change';
+          tabCreate.className = 'px-gutter-md py-gutter-xs rounded-sm font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change';
+          joinForm.hidden = false;
+          createForm.hidden = true;
+        } else {
+          tabCreate.className = 'px-gutter-md py-gutter-xs rounded-sm font-label text-label-lg bg-light-surface-container-lowest text-light-on-surface shadow-sm transition-colors duration-state-change';
+          tabJoin.className = 'px-gutter-md py-gutter-xs rounded-sm font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change';
+          createForm.hidden = false;
+          joinForm.hidden = true;
+        }
+      }
+
+      tabJoin.addEventListener('click', () => switchTab('join'));
+      tabCreate.addEventListener('click', () => switchTab('create'));
+
+      function renderTeamSelect() {
+        joinTeamSelect.innerHTML = '';
+        state.teams.forEach((team) => {
+          const opt = document.createElement('option');
+          opt.value = team.id;
+          opt.textContent = `${team.name} (${team.members.length} Members)`;
+          joinTeamSelect.appendChild(opt);
+        });
+      }
+
+      function renderVoteSummary() {
+        fullQtyEl.textContent = String(state.fullQty);
+        halfQtyEl.textContent = String(state.halfQty);
+        const total = state.fullQty * FULL_PRICE + state.halfQty * HALF_PRICE;
+        const parts = [];
+        if (state.fullQty > 0) parts.push(`${state.fullQty} Full`);
+        if (state.halfQty > 0) parts.push(`${state.halfQty} Half`);
+        const label = parts.length > 0 ? parts.join(', ') : 'No portions selected';
+        voteSummaryEl.textContent = `Selected: ${label} (Rs. ${total})`;
+      }
+
+      function renderVotingProgress() {
+        let totalMembers = 0;
+        let votedMembers = 0;
+        state.teams.forEach((t) => {
+          totalMembers += t.members.length;
+          votedMembers += t.members.filter((m) => m.voted).length;
+        });
+        const pending = totalMembers - votedMembers;
+        const pct = totalMembers > 0 ? Math.round((votedMembers / totalMembers) * 100) : 0;
+        votedCountText.textContent = `${votedMembers} out of ${totalMembers} employees have voted`;
+        pendingCountText.textContent = `${pending} pending ${pending === 1 ? 'vote' : 'votes'}`;
+        votingProgressBar.style.width = `${pct}%`;
+      }
+
+      function renderTeams() {
+        teamsGrid.innerHTML = '';
+        state.teams.forEach((team) => {
+          const totalCost = team.fullCount * FULL_PRICE + team.halfCount * HALF_PRICE;
+          const perPerson = team.members.length > 0 ? (totalCost / team.members.length).toFixed(2) : '0.00';
+          const isCurrentTeam = state.currentUser && state.currentUser.teamId === team.id;
+
+          const card = document.createElement('article');
+          card.setAttribute('data-component-id', 'card-elevated');
+          card.setAttribute('data-component-type', 'card');
+          card.setAttribute('data-component-variant', 'elevated');
+          card.className = 'bg-light-surface-container-lowest border border-light-outline-variant rounded-md shadow-sm p-gutter-lg flex flex-col justify-between gap-gutter-md h-full';
+
+          const membersHtml = team.members.map((m) => {
+            const isSelf = isCurrentTeam && state.currentUser.name.toLowerCase() === m.name.toLowerCase();
+            const dotClass = m.voted ? 'bg-light-primary' : 'bg-light-outline';
+            const badgeClass = m.voted
+              ? 'bg-primary-95 text-light-primary'
+              : 'bg-light-surface-container text-light-on-surface-variant';
+            const statusText = m.voted ? 'Voted' : 'Not voted';
+            return `
+              <li class="flex items-center justify-between gap-gutter-sm py-gutter-xs">
+                <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">
+                  ${m.name}${isSelf ? ' (You)' : ''}
+                </span>
+                <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full ${badgeClass}">
+                  <span class="w-2 h-2 rounded-full ${dotClass}" aria-hidden="true"></span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">${statusText}</span>
+                </span>
+              </li>
+            `;
+          }).join('');
+
+          card.innerHTML = `
+            <div class="flex flex-col gap-gutter-md">
+              <header class="flex items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-light-outline-variant">
+                <div class="flex items-center gap-gutter-sm">
+                  <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">${team.name}</h3>
+                  ${isCurrentTeam ? '<span class="px-gutter-sm py-gutter-xs rounded-full bg-primary-95 text-light-primary font-label text-label-sm">Your Team</span>' : ''}
+                </div>
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant tabular-nums">${team.members.length} ${team.members.length === 1 ? 'Member' : 'Members'}</span>
+              </header>
+
+              <div class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Members</span>
+                <ul class="divide-y divide-light-surface-container">
+                  ${membersHtml}
+                </ul>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-gutter-md pt-gutter-md border-t border-light-outline-variant">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Food order</span>
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface tabular-nums">${team.fullCount} Full &middot; ${team.halfCount} Half</span>
+              </div>
+
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Total food cost</span>
+                <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface tabular-nums">Rs. ${totalCost}</span>
+              </div>
+
+              <div class="rounded bg-secondary-95 px-gutter-md py-gutter-md flex items-baseline justify-between gap-gutter-sm">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-secondary">Individual contribution</span>
+                <div class="text-right">
+                  <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-secondary tabular-nums">Rs. ${perPerson}</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-secondary"> per person</span>
+                </div>
+              </div>
+            </div>
+          `;
+
+          teamsGrid.appendChild(card);
+        });
+      }
+
+      function setActiveUser(name, teamId) {
+        state.currentUser = { name, teamId };
+        const team = state.teams.find((t) => t.id === teamId);
+        activeTeamSummary.textContent = `${name} — ${team.name}`;
+        activeTeamBanner.hidden = false;
+        teamSetupCard.hidden = true;
+        renderTeams();
+        renderVotingProgress();
+        renderTeamSelect();
+      }
+
+      switchTeamBtn.addEventListener('click', () => {
+        teamSetupCard.hidden = false;
+        activeTeamBanner.hidden = true;
+      });
+
+      joinForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = joinNameInput.value.trim();
+        const teamId = joinTeamSelect.value;
+        if (!name || !teamId) return;
+        const team = state.teams.find((t) => t.id === teamId);
+        if (team) {
+          const existing = team.members.find((m) => m.name.toLowerCase() === name.toLowerCase());
+          if (!existing) {
+            team.members.push({ name, voted: false });
+          }
+          setActiveUser(name, teamId);
+        }
+      });
+
+      createForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = createNameInput.value.trim();
+        const teamName = createTeamInput.value.trim();
+        if (!name || !teamName) return;
+        const newId = 'team-' + Date.now();
+        state.teams.push({
+          id: newId,
+          name: teamName.toUpperCase(),
+          fullCount: 0,
+          halfCount: 0,
+          members: [{ name, voted: false }]
+        });
+        setActiveUser(name, newId);
+      });
+
+      fullIncBtn.addEventListener('click', () => {
+        state.fullQty += 1;
+        renderVoteSummary();
+      });
+      fullDecBtn.addEventListener('click', () => {
+        if (state.fullQty > 0) {
+          state.fullQty -= 1;
+          renderVoteSummary();
+        }
+      });
+      halfIncBtn.addEventListener('click', () => {
+        state.halfQty += 1;
+        renderVoteSummary();
+      });
+      halfDecBtn.addEventListener('click', () => {
+        if (state.halfQty > 0) {
+          state.halfQty -= 1;
+          renderVoteSummary();
+        }
+      });
+
+      submitVoteBtn.addEventListener('click', () => {
+        if (!state.currentUser) {
+          teamSetupCard.hidden = false;
+          joinNameInput.focus();
+          voteConfirmationEl.hidden = false;
+          voteConfirmationTextEl.textContent = 'Enter your name and join or create a team above to record your vote.';
+          return;
+        }
+
+        const team = state.teams.find((t) => t.id === state.currentUser.teamId);
+        if (team) {
+          const member = team.members.find((m) => m.name.toLowerCase() === state.currentUser.name.toLowerCase());
+          if (member && !member.voted) {
+            member.voted = true;
+            team.fullCount += state.fullQty;
+            team.halfCount += state.halfQty;
+          } else if (member && member.voted) {
+            team.fullCount = Math.max(0, state.fullQty);
+            team.halfCount = Math.max(0, state.halfQty);
+          }
+        }
+
+        state.hasVoted = true;
+        submitVoteLabel.textContent = 'Update My Vote';
+        voteConfirmationEl.hidden = false;
+        voteConfirmationTextEl.textContent = `Vote recorded for ${state.currentUser.name}: ${state.fullQty} Full, ${state.halfQty} Half. You can update before 10:30 AM.`;
+        renderTeams();
+        renderVotingProgress();
+      });
+
+      // Initial render
+      renderTeamSelect();
+      renderVoteSummary();
+      renderVotingProgress();
+      renderTeams();
+    })();
+  </script>
+
+
+</body></html>
