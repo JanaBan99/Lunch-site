@@ -70,16 +70,43 @@ Known limits (by design, to stay simple): if someone clears their cookies after 
 | `votingsessions` | `date` (YYYY-MM-DD), `openingTime`, `closingTime`, `timezone`, `status` | unique `date`; TTL on `closingTime` |
 | `teams` | `name`, `normalizedName`, `sessionId`, `createdAt` | unique (`sessionId`,`normalizedName`); TTL on `createdAt` |
 | `members` | `name`, `normalizedName`, `teamId`, `sessionId`, `tokenHash`, `createdAt` | unique (`sessionId`,`normalizedName`) ⇒ one team per person per day; TTL on `createdAt` |
+| `logs` | `t`, `event`, `data` (see section 7) | TTL on `t` |
 | `votes` | `memberId`, `teamId`, `sessionId`, `fullQuantity`, `halfQuantity`, `updatedAt` | unique `memberId` ⇒ one vote per member; `sessionId`; TTL on `updatedAt` |
 
 Indexes are built automatically before the first request (`lib/db.ts`). The unique indexes are what make duplicates impossible even when two requests arrive at the same instant.
 
 ### Storage-saving: automatic clean-up after 2 weeks
 
-Atlas free tier is small, so **all data is deleted automatically 14 days after it was created** (`RETENTION_DAYS` in `lib/config.ts`). This uses MongoDB **TTL indexes**, so MongoDB itself removes expired documents roughly every minute. No cron job, no admin button and nothing to run on Vercel. Other savings: no stored copies of old vote versions (updates overwrite), only a hash of the cookie token, no derived totals (computed on read), and only the indexes that are needed.
+Atlas free tier is small, so **all data (including the audit log) is deleted automatically 14 days after it was created** (`RETENTION_DAYS` in `lib/config.ts`). This uses MongoDB **TTL indexes**, so MongoDB itself removes expired documents roughly every minute. No cron job, no admin button and nothing to run on Vercel. Other savings: no stored copies of old vote versions (updates overwrite), only a hash of the cookie token, no derived totals (computed on read), and only the indexes that are needed.
 Changing `RETENTION_DAYS` later requires dropping the old TTL indexes in Atlas (or `collMod`), because MongoDB keeps the TTL value an index was created with.
 
-## 7. Code map
+## 7. Audit log
+
+Every important action is logged (`lib/log.ts`). Each event is one JSON line with a UTC time `t`, Sri Lanka time `local`, the `event` name, details, and the caller's `ip`.
+
+| Event | Logged when | Key details |
+|---|---|---|
+| `session_created` | first request of the day creates the day's session | date, opens, closes |
+| `session_closed` | first request after 10:30 marks the session closed | date |
+| `team_created` | a team is created | team, by |
+| `member_joined` | someone joins (or creates) a team | name, team, createdTeam |
+| `vote_submitted` | a member's first vote | member, teamId, fullQuantity, halfQuantity |
+| `vote_updated` | a member changes their vote | same + `previous` quantities |
+| `join_rejected` | refused: not open yet / closed / already in a team / name taken / team name taken | reason, name |
+| `vote_rejected` | refused: not open yet / closed / not joined | reason |
+
+Invalid-input rejections (malformed body, bad quantity) are printed but **not** stored in MongoDB, so junk traffic cannot fill the database. Cookies, tokens and the connection string are never logged (checked by `test/e2e.test.ts`). Page polling (`GET /api/state`) is not logged.
+
+**Where to read it**
+
+1. **Vercel:** project → **Logs** (or `vercel logs --follow` in a terminal). Search for an event name such as `vote_updated` or a person's name. Vercel keeps runtime logs only for a limited time (depends on your plan).
+2. **MongoDB (14 days):** the `logs` collection. Export it to a readable file on your PC with `npm run logs` (all 14 days) or `npm run logs -- 2` (last 2 days). Output: `logs/export-YYYY-MM-DD.log`, e.g.
+   `2026-12-22 08:41:03  member_joined    name="Amal" team="Team A"`
+3. **Local file:** when you run the app on your own computer it also appends to `logs/lunch.log` (Vercel's disk is read-only, so this is skipped there). The `logs/` folder is git-ignored.
+
+Logging never breaks a request: if the log write fails it is reported to the console and the request carries on.
+
+## 8. Code map
 
 ```
 app/page.tsx              The single page (client component): header/countdown, create-join, voting, progress, teams
@@ -96,7 +123,9 @@ lib/db.ts                 Cached Mongoose connection (reused across serverless i
 lib/models.ts             Schemas + indexes (unique + TTL)
 lib/session.ts            Daily session (phase logic), cookie identity, name sanitizing
 lib/state.ts              Builds the JSON the page shows
+lib/log.ts                Audit log (stdout/Vercel, local file, MongoDB)
 lib/http.ts               JSON body reader (content-type + size guard), error helper
+scripts/export-logs.ts    `npm run logs`: MongoDB logs -> logs/export-*.log
 test/                     calc, e2e (real API + MongoDB) and TTL tests
 ```
 
@@ -108,7 +137,7 @@ API summary (all JSON):
 | `POST /api/join` | `{name, teamId}` or `{name, teamName}` | full state + cookie | 400 invalid, 403 not open/closed, 409 already in a team / name or team name taken |
 | `POST /api/vote` | `{fullQuantity, halfQuantity}` | full state | 400 invalid, 401 not joined, 403 not open/closed |
 
-## 8. Run, test, deploy
+## 9. Run, test, deploy
 
 ```bash
 npm install
