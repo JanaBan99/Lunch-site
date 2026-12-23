@@ -52,6 +52,7 @@ export default function Home() {
   const selTeam = teamId || teams[0]?.id || '';
   const people = teams.reduce((s, t) => s + t.members.length, 0);
   const voted = teams.reduce((s, t) => s + t.members.filter((m) => m.voted).length, 0);
+  const sum = (k: 'full' | 'half' | 'total') => teams.reduce((s, t) => s + t[k], 0); // all teams together
   const dateLabel = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Colombo', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(clock + skew));
 
   return (
@@ -172,6 +173,11 @@ export default function Home() {
             <div className="w-full h-2.5 rounded-full bg-light-surface-container-high overflow-hidden" role="progressbar" aria-label="Employees who have voted" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((voted / people) * 100)}>
               <div className="h-full rounded-full bg-light-primary transition-all duration-200" style={{ width: `${(voted / people) * 100}%` }} />
             </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md pt-gutter-md mt-gutter-sm border-t border-light-outline-variant">
+              <Stat label="Full portions" value={String(sum('full'))} />
+              <Stat label="Half portions" value={String(sum('half'))} />
+              <Stat label="Total money collected" value={lkr(sum('total'))} accent />
+            </div>
           </section>
         )}
 
@@ -186,6 +192,15 @@ export default function Home() {
             : <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md items-stretch">{teams.map((t) => <TeamCard key={t.id} team={t} meId={me?.memberId} myTeam={t.id === me?.teamId} />)}</div>}
         </section>
       </main>
+    </div>
+  );
+}
+
+function Stat({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
+  return (
+    <div className={`rounded-ctl p-gutter-md flex items-baseline justify-between gap-gutter-sm ${accent ? 'bg-secondary-95 text-light-secondary' : 'bg-light-surface-container-low border border-light-outline-variant'}`}>
+      <span className={`font-label text-label-md ${accent ? '' : 'text-light-on-surface-variant'}`}>{label}</span>
+      <span className="font-headline text-headline-lg tabular-nums">{value}</span>
     </div>
   );
 }

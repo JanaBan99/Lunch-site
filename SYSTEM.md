@@ -34,7 +34,8 @@ A one-page web app where office colleagues form teams, vote if they are having l
 2. **Create a team** (your name + team name) *or* **join a team** (your name + pick one from the list). You can only be in one team per day.
 3. The **voting section** appears. Press **Vote** if you are having lunch. You do not pick portions: they are assigned from your team's number of votes (section 4). Until 10:30 you can press **Withdraw My Vote** (and vote again).
 4. **Team cards** (visible to everyone) show members and who has voted, the assigned Full/Half portions, total cost, servings vs. voters (spare servings) and the **contribution per voter**.
-5. The page refreshes itself every 10 seconds, so other people's changes appear automatically.
+5. The **Voting Status** card shows how many have voted and, for all teams together, the Full and Half portion counts and the **total money collected**.
+6. The page refreshes itself every 10 seconds, so other people's changes appear automatically.
 
 ## 4. Calculations (always per team, never combined)
 
