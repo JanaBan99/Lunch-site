@@ -26,7 +26,7 @@ for (const [when, tag] of [[old, 'old'], [recent, 'recent']] as const) {
   await TeamModel.collection.insertOne({ name: tag, normalizedName: tag, sessionId: id(), createdAt: when });
   await MemberModel.collection.insertOne({ name: tag, normalizedName: tag, teamId: id(), sessionId: id(), tokenHash: tag, createdAt: when });
   await LogModel.collection.insertOne({ t: when, event: tag, data: {} });
-  await VoteModel.collection.insertOne({ memberId: id(), teamId: id(), sessionId: id(), fullQuantity: 1, halfQuantity: 0, updatedAt: when });
+  await VoteModel.collection.insertOne({ memberId: id(), teamId: id(), sessionId: id(), updatedAt: when });
 }
 const counts = async () => Promise.all(models.map((m) => m.collection.countDocuments()));
 const deadline = Date.now() + 180e3;

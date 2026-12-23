@@ -39,9 +39,8 @@ export default function TeamCard({ team, meId, myTeam }: { team: Team; meId?: st
         <div className="flex items-center justify-between gap-gutter-sm">
           <span className="font-body text-body-sm text-light-on-surface-variant">Serving capacity</span>
           <span className="font-label text-label-lg tabular-nums text-right">
-            {team.capacity} for {n}{' '}
+            {team.capacity} for {team.voters}{' '}
             {!ordered ? <span className="text-light-on-surface-variant">· no food yet</span>
-              : team.diff < 0 ? <span className="text-light-error">· short by {-team.diff}</span>
               : team.diff > 0 ? <span className="text-light-primary">· {team.diff} extra</span>
               : <span className="text-light-primary">· exact fit</span>}
           </span>
@@ -51,7 +50,7 @@ export default function TeamCard({ team, meId, myTeam }: { team: Team; meId?: st
           <span className="font-label text-label-md text-light-secondary">Individual contribution</span>
           <div className="text-right">
             <span className="font-headline text-headline-lg text-light-secondary tabular-nums">{lkr2(team.perPerson)}</span>
-            <span className="font-body text-body-sm text-light-secondary"> per person</span>
+            <span className="font-body text-body-sm text-light-secondary"> per voter</span>
           </div>
         </div>
       </div>

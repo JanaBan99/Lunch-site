@@ -35,11 +35,9 @@ Member.index({ sessionId: 1, normalizedName: 1 }, { unique: true });
 Member.index({ createdAt: 1 }, { expireAfterSeconds: TTL });
 
 const Vote = new Schema({
-  memberId: { type: Schema.Types.ObjectId, required: true, unique: true }, // one vote per member
+  memberId: { type: Schema.Types.ObjectId, required: true, unique: true }, // one vote per member; the doc existing = "I'm having lunch"
   teamId: { type: Schema.Types.ObjectId, required: true },
   sessionId: { type: Schema.Types.ObjectId, required: true },
-  fullQuantity: { type: Number, required: true, min: 0 },
-  halfQuantity: { type: Number, required: true, min: 0 },
   updatedAt: { type: Date, default: Date.now },
 }, opts);
 Vote.index({ sessionId: 1 });

@@ -1,6 +1,6 @@
 # Lunch Together: system documentation
 
-A one-page web app where office colleagues form teams, vote for lunch (Full / Half portions) and see what each person on their team owes.
+A one-page web app where office colleagues form teams, vote if they are having lunch, and see the Full / Half portions their team gets and what each voter owes.
 
 - **Stack:** Next.js 16 (App Router) · TypeScript · Tailwind CSS v4 · Mongoose · MongoDB Atlas · Lucide icons · Vercel
 - **Pages:** exactly one (`/`). No admin area, no login screen.
@@ -12,7 +12,7 @@ A one-page web app where office colleagues form teams, vote for lunch (Full / Ha
 | Time | Phase | What is allowed |
 |---|---|---|
 | before 08:30 | **Upcoming** | Page is viewable and shows a countdown ("Opens in hh:mm:ss"). Creating/joining teams and voting are **rejected** by the server. |
-| 08:30:00 – 10:29:59 | **Open** | Create team, join team, submit and **update** votes. |
+| 08:30:00 – 10:29:59 | **Open** | Create team, join team, vote and **withdraw** votes. |
 | 10:30:00 onwards | **Closed** | Everything is read-only. "Voting Closed" is shown. Teams, members and votes are frozen so the per-person cost is final. |
 
 * The **server clock is the only authority**. The countdown in the browser is cosmetic: it is aligned to the server's time, and even if someone changes their PC clock, every API call is re-checked on the server (`now >= closingTime` ⇒ closed, exactly at 10:30:00.000).
@@ -32,8 +32,8 @@ A one-page web app where office colleagues form teams, vote for lunch (Full / Ha
 
 1. Open the site. Before 08:30 you only see the countdown.
 2. **Create a team** (your name + team name) *or* **join a team** (your name + pick one from the list). You can only be in one team per day.
-3. The **voting section** appears. Use **+ / -** to choose how many Full and Half portions *you* want (0 to 50 each) and press **Submit My Vote**. Until 10:30 you can change it; the button becomes **Update My Vote** and *replaces* your previous vote.
-4. **Team cards** (visible to everyone) show members and who has voted, the team's total Full/Half, total cost, serving capacity vs. headcount (shortage / surplus) and the **individual contribution**.
+3. The **voting section** appears. Press **Vote** if you are having lunch. You do not pick portions: they are assigned from your team's number of votes (section 4). Until 10:30 you can press **Withdraw My Vote** (and vote again).
+4. **Team cards** (visible to everyone) show members and who has voted, the assigned Full/Half portions, total cost, servings vs. voters (spare servings) and the **contribution per voter**.
 5. The page refreshes itself every 10 seconds, so other people's changes appear automatically.
 
 ## 4. Calculations (always per team, never combined)
@@ -41,23 +41,27 @@ A one-page web app where office colleagues form teams, vote for lunch (Full / Ha
 Code: [`lib/calc.ts`](lib/calc.ts), tested in `test/calc.test.ts`.
 
 ```
-Team Full qty   = SUM of each member's latest Full qty
-Team Half qty   = SUM of each member's latest Half qty
+Voters          = team members who voted
+Full, Half      = the cheapest mix whose servings (Full × 3 + Half × 2) feed every voter
 Team total      = Full × 350 + Half × 300
-Per person      = Team total / number of members
-Capacity        = Full × 3 + Half × 2
-Shortage/surplus= Capacity − members   (negative = short, positive = extra)
+Per voter       = Team total / voters        (members who did not vote pay nothing)
+Spare servings  = Full × 3 + Half × 2 − voters
 ```
 
-Example: 1 Full + 1 Half = Rs. 650. **Team A (5 members): Rs. 130.00 each. Team B (4 members): Rs. 162.50 each.** Each team uses only its own members and votes.
-A member's vote is a single record that is updated in place, so old versions are never counted. When someone joins, the per-person amount is recalculated on the next read (nothing is cached or stored).
+| Voters | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Portions | 1H | 1H | 1F | 2H | 1F+1H | 2F | 1F+2H | 2F+1H | 3F | 2F+2H |
+| Total (Rs.) | 300 | 300 | 350 | 600 | 650 | 700 | 950 | 1000 | 1050 | 1300 |
+
+Example: **Team A (5 voters): 1 Full + 1 Half = Rs. 650, Rs. 130.00 each. Team B (4 voters): 2 Half = Rs. 600, Rs. 150.00 each.** Each team uses only its own votes.
+A vote is one record per member (voting twice does nothing, withdrawing deletes it). Portions and costs are recalculated on every read (nothing is cached or stored), and follow the prices/servings in `lib/config.ts`.
 
 ## 5. Identity and security
 
 No passwords. After you create/join a team the server sets a random **httpOnly cookie** (`lt_token`, 256-bit, 24 h, `SameSite=Lax`, `Secure` in production). Only its SHA-256 **hash** is stored in the database. Your name alone never authorizes anything:
 
 * Votes are always saved for the member identified by the **cookie**; any member/team id in a request body is ignored, so nobody can change someone else's vote.
-* Inputs are validated on the server: names are Unicode-normalized, control/zero-width/invisible characters and `<>` are removed, whitespace collapsed, max 40 characters; quantities must be whole numbers 0–50; ids must be valid ObjectIds; bodies must be `application/json` and under 2 KB (this also blocks cross-site form posts).
+* Inputs are validated on the server: names are Unicode-normalized, control/zero-width/invisible characters and `<>` are removed, whitespace collapsed, max 40 characters; a vote body must be exactly `{"vote": true}` or `{"vote": false}`; ids must be valid ObjectIds; bodies must be `application/json` and under 2 KB (this also blocks cross-site form posts).
 * Name uniqueness is case-insensitive and ignores look-alike width/invisible tricks (`Amal`, `ＡＭＡＬ`, `Am​al` are the same person).
 * The MongoDB connection string only exists in server-side environment variables. It is never sent to the browser and is **not in git** (`.env*` is git-ignored; only the empty `.env.example` is committed).
 
@@ -71,13 +75,13 @@ Known limits (by design, to stay simple): if someone clears their cookies after 
 | `teams` | `name`, `normalizedName`, `sessionId`, `createdAt` | unique (`sessionId`,`normalizedName`); TTL on `createdAt` |
 | `members` | `name`, `normalizedName`, `teamId`, `sessionId`, `tokenHash`, `createdAt` | unique (`sessionId`,`normalizedName`) ⇒ one team per person per day; TTL on `createdAt` |
 | `logs` | `t`, `event`, `data` (see section 7) | TTL on `t` |
-| `votes` | `memberId`, `teamId`, `sessionId`, `fullQuantity`, `halfQuantity`, `updatedAt` | unique `memberId` ⇒ one vote per member; `sessionId`; TTL on `updatedAt` |
+| `votes` | `memberId`, `teamId`, `sessionId`, `updatedAt` (the record existing = voted) | unique `memberId` ⇒ one vote per member; `sessionId`; TTL on `updatedAt` |
 
 Indexes are built automatically before the first request (`lib/db.ts`). The unique indexes are what make duplicates impossible even when two requests arrive at the same instant.
 
 ### Storage-saving: automatic clean-up after 2 weeks
 
-Atlas free tier is small, so **all data (including the audit log) is deleted automatically 14 days after it was created** (`RETENTION_DAYS` in `lib/config.ts`). This uses MongoDB **TTL indexes**, so MongoDB itself removes expired documents roughly every minute. No cron job, no admin button and nothing to run on Vercel. Other savings: no stored copies of old vote versions (updates overwrite), only a hash of the cookie token, no derived totals (computed on read), and only the indexes that are needed.
+Atlas free tier is small, so **all data (including the audit log) is deleted automatically 14 days after it was created** (`RETENTION_DAYS` in `lib/config.ts`). This uses MongoDB **TTL indexes**, so MongoDB itself removes expired documents roughly every minute. No cron job, no admin button and nothing to run on Vercel. Other savings: a vote is one tiny record (withdrawing deletes it), only a hash of the cookie token, no derived totals (computed on read), and only the indexes that are needed.
 Changing `RETENTION_DAYS` later requires dropping the old TTL indexes in Atlas (or `collMod`), because MongoDB keeps the TTL value an index was created with.
 
 ## 7. Audit log
@@ -90,12 +94,12 @@ Every important action is logged (`lib/log.ts`). Each event is one JSON line wit
 | `session_closed` | first request after 10:30 marks the session closed | date |
 | `team_created` | a team is created | team, by |
 | `member_joined` | someone joins (or creates) a team | name, team, createdTeam |
-| `vote_submitted` | a member's first vote | member, teamId, fullQuantity, halfQuantity |
-| `vote_updated` | a member changes their vote | same + `previous` quantities |
+| `vote_submitted` | a member votes (a repeat vote is not logged) | member, teamId |
+| `vote_withdrawn` | a member withdraws their vote | member, teamId |
 | `join_rejected` | refused: not open yet / closed / already in a team / name taken / team name taken | reason, name |
 | `vote_rejected` | refused: not open yet / closed / not joined | reason |
 
-Invalid-input rejections (malformed body, bad quantity) are printed but **not** stored in MongoDB, so junk traffic cannot fill the database. Cookies, tokens and the connection string are never logged (checked by `test/e2e.test.ts`). Page polling (`GET /api/state`) is not logged.
+Invalid-input rejections (malformed body) are printed but **not** stored in MongoDB, so junk traffic cannot fill the database. Cookies, tokens and the connection string are never logged (checked by `test/e2e.test.ts`). Page polling (`GET /api/state`) is not logged.
 
 **Where to read it**
 
@@ -116,9 +120,9 @@ app/globals.css           Tailwind v4 theme tokens ported from lunch_together.ht
 app/icon.svg              Favicon
 app/api/state/route.ts    GET  current session + teams + "me"
 app/api/join/route.ts     POST create team (+ first member) or join team
-app/api/vote/route.ts     POST submit / update my vote
-lib/config.ts             Prices, serving sizes, open/close times, limits, retention
-lib/calc.ts               Team cost / capacity maths
+app/api/vote/route.ts     POST vote / withdraw my vote
+lib/config.ts             Prices, serving sizes, open/close times, retention
+lib/calc.ts               Portions from vote count (cheapest mix), team cost
 lib/db.ts                 Cached Mongoose connection (reused across serverless invocations)
 lib/models.ts             Schemas + indexes (unique + TTL)
 lib/session.ts            Daily session (phase logic), cookie identity, name sanitizing
@@ -135,7 +139,7 @@ API summary (all JSON):
 |---|---|---|---|
 | `GET /api/state` | none | session (`phase`, times), `me`, `teams[]` | 500 |
 | `POST /api/join` | `{name, teamId}` or `{name, teamName}` | full state + cookie | 400 invalid, 403 not open/closed, 409 already in a team / name or team name taken |
-| `POST /api/vote` | `{fullQuantity, halfQuantity}` | full state | 400 invalid, 401 not joined, 403 not open/closed |
+| `POST /api/vote` | `{vote: true}` or `{vote: false}` | full state | 400 invalid, 401 not joined, 403 not open/closed |
 
 ## 9. Run, test, deploy
 

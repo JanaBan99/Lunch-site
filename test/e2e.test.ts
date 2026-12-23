@@ -32,7 +32,7 @@ const team = (s: any, name: string) => s.teams.find((t: any) => t.name === name)
 {
   const early = new Client();
   assert.equal((await early.call('/api/join', { name: 'Early', teamName: 'Early Team' })).status, 403, 'join before opening');
-  assert.equal((await early.call('/api/vote', { fullQuantity: 1, halfQuantity: 0 })).status, 403, 'vote before opening');
+  assert.equal((await early.call('/api/vote', { vote: true })).status, 403, 'vote before opening');
   assert.equal((await early.call('/api/state')).json.session.phase, 'upcoming');
   await sessions.updateOne({ date }, { $set: { openingTime: new Date(Date.now() - 1000) } }); // 08:30 passes
   assert.equal((await early.call('/api/state')).json.session.phase, 'open');
@@ -62,7 +62,7 @@ assert.equal(dup.headers.getSetCookie().length, 0, 'no cookie on failed join');
 // NoSQL-injection shaped input
 assert.equal((await new Client().call('/api/join', { name: { $ne: null }, teamId: teamAId })).status, 400);
 assert.equal((await new Client().call('/api/join', { name: 'Mallory', teamId: { $ne: null } })).status, 400);
-assert.equal((await a[0].call('/api/vote', { fullQuantity: { $gt: 0 }, halfQuantity: 0 })).status, 400);
+assert.equal((await a[0].call('/api/vote', { vote: { $ne: null } })).status, 400);
 
 // Team B: 4 members
 const b = [new Client(), new Client(), new Client(), new Client()];
@@ -71,41 +71,49 @@ const teamBId = team(r.json, 'Team B').id;
 for (const [i, n] of [[1, 'Tharindu'], [2, 'Ruwan'], [3, 'Chamara']] as const) await b[i].call('/api/join', { name: n, teamId: teamBId });
 
 // vote validation + auth
-assert.equal((await new Client().call('/api/vote', { fullQuantity: 1, halfQuantity: 0 })).status, 401, 'no cookie');
-for (const bad of [{ fullQuantity: -1, halfQuantity: 0 }, { fullQuantity: 1.5, halfQuantity: 0 }, { fullQuantity: '1', halfQuantity: 0 }, { fullQuantity: 1 }, { fullQuantity: 999, halfQuantity: 0 }])
+assert.equal((await new Client().call('/api/vote', { vote: true })).status, 401, 'no cookie');
+for (const bad of [{}, { vote: 'true' }, { vote: 1 }, { vote: null }, { fullQuantity: 1, halfQuantity: 0 }])
   assert.equal((await a[0].call('/api/vote', bad)).status, 400, JSON.stringify(bad));
 // body cannot pick another member
-r = await a[0].call('/api/vote', { fullQuantity: 1, halfQuantity: 0, memberId: 'x', teamId: teamBId });
+r = await a[0].call('/api/vote', { vote: true, memberId: 'x', teamId: teamBId });
 assert.equal(r.status, 200);
 
-// Team A: member1 1 Full, member2 1 Half  => 650 / 5 = 130
-await a[1].call('/api/vote', { fullQuantity: 0, halfQuantity: 1 });
+// Team A: 2 voters => 1 Half (Rs. 300), Rs. 150 each; non-voters pay nothing
+await a[1].call('/api/vote', { vote: true });
 r = await a[0].call('/api/state');
 let A = team(r.json, 'Team A');
-assert.deepEqual([A.full, A.half, A.total, A.perPerson, A.capacity, A.diff], [1, 1, 650, 130, 5, 0]);
+assert.deepEqual([A.voters, A.full, A.half, A.total, A.perPerson, A.capacity, A.diff], [2, 0, 1, 300, 150, 2, 0]);
 assert.equal(A.members.filter((m: { voted: boolean }) => m.voted).length, 2);
-assert.equal(r.json.me.vote.fullQuantity, 1);
+assert.equal(r.json.me.voted, true);
+assert.equal((await a[2].call('/api/state')).json.me.voted, false);
 
-// Team B: 1 Full + 1 Half voted by one member => 650 / 4 = 162.5, independent of A
-r = await b[0].call('/api/vote', { fullQuantity: 1, halfQuantity: 1 });
-assert.equal(team(r.json, 'Team B').perPerson, 162.5);
-assert.equal(team(r.json, 'Team A').perPerson, 130);
+// Team B: 1 voter => 1 Half, Rs. 300, independent of A
+r = await b[0].call('/api/vote', { vote: true });
+assert.equal(team(r.json, 'Team B').perPerson, 300);
+assert.equal(team(r.json, 'Team A').perPerson, 150);
 
-// updating replaces, never double counts
-await a[0].call('/api/vote', { fullQuantity: 2, halfQuantity: 0 });
-r = await a[0].call('/api/vote', { fullQuantity: 1, halfQuantity: 0 });
+// 3rd voter in A => 1 Full (Rs. 350)
+r = await a[2].call('/api/vote', { vote: true });
 A = team(r.json, 'Team A');
-assert.deepEqual([A.full, A.half, A.total], [1, 1, 650]);
-assert.equal(await mongoose.connection.collection('votes').countDocuments(), 3, 'one vote doc per member');
+assert.deepEqual([A.voters, A.full, A.half, A.total], [3, 1, 0, 350]);
+
+// voting twice never double counts; withdraw removes the vote
+await a[0].call('/api/vote', { vote: true });
+r = await a[2].call('/api/vote', { vote: false });
+A = team(r.json, 'Team A');
+assert.deepEqual([A.voters, A.full, A.half, A.total], [2, 0, 1, 300]);
+assert.equal(r.json.me.voted, false);
+assert.equal((await a[2].call('/api/vote', { vote: false })).status, 200, 'withdraw twice is fine');
+assert.equal(await mongoose.connection.collection('votes').countDocuments(), 3, 'one vote doc per voter');
 
 // deadline enforced on the server
 await sessions.updateOne({ date }, { $set: { closingTime: new Date(Date.now() - 1000) } });
-r = await a[0].call('/api/vote', { fullQuantity: 5, halfQuantity: 5 });
-assert.equal(r.status, 403);
+assert.equal((await a[2].call('/api/vote', { vote: true })).status, 403);
+assert.equal((await a[0].call('/api/vote', { vote: false })).status, 403);
 assert.equal((await new Client().call('/api/join', { name: 'Late', teamId: teamAId })).status, 403);
 r = await a[0].call('/api/state');
 assert.equal(r.json.session.phase, 'closed');
-assert.equal(team(r.json, 'Team A').total, 650, 'unchanged after close');
+assert.equal(team(r.json, 'Team A').total, 300, 'unchanged after close');
 assert.equal((await sessions.findOne({ date }))!.status, 'closed');
 
 // audit log
@@ -113,13 +121,13 @@ const logs = await mongoose.connection.collection('logs').find().sort({ t: 1 }).
 const of = (e: string) => logs.filter((l) => l.event === e);
 assert.equal(of('team_created').length, 2);
 assert.equal(of('member_joined').length, 9);
-assert.equal(of('vote_submitted').length, 3);
-assert.equal(of('vote_updated').length, 2);
-assert.deepEqual(of('vote_updated')[1].data.previous, { fullQuantity: 2, halfQuantity: 0 });
+assert.equal(of('vote_submitted').length, 4, 'repeat vote not logged');
+assert.equal(of('vote_withdrawn').length, 1, 'repeat withdraw not logged');
+assert.equal(of('vote_withdrawn')[0].data.member, 'Kasun');
 assert.equal(of('member_joined')[0].data.name, 'Amal');
 assert.equal(of('member_joined')[0].data.team, 'Team A');
 assert.equal(of('session_closed').length, 1);
-assert.deepEqual(of('vote_rejected').map((l) => l.data.reason).sort(), ['closed', 'not_joined', 'upcoming']);
+assert.deepEqual(of('vote_rejected').map((l) => l.data.reason).sort(), ['closed', 'closed', 'not_joined', 'upcoming']);
 assert.ok(of('join_rejected').some((l) => l.data.reason === 'name_taken'));
 assert.ok(of('join_rejected').some((l) => l.data.reason === 'upcoming'));
 assert.ok(of('join_rejected').some((l) => l.data.reason === 'closed'));

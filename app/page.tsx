@@ -1,37 +1,29 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { UtensilsCrossed, Soup, CalendarDays, Clock, Users, UserPlus, PlusCircle, Minus, Plus, CheckCircle2, BadgeCheck } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { UtensilsCrossed, Soup, CalendarDays, Clock, Users, UserPlus, PlusCircle, CheckCircle2, BadgeCheck } from 'lucide-react';
 import type { AppState } from '@/lib/state';
 import { FOOD, lkr } from '@/lib/config';
 import TeamCard from './TeamCard';
 
 const input = 'w-full rounded-ctl border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md placeholder:text-light-on-surface-variant focus:outline-none focus:border-light-primary focus:ring-1 focus:ring-light-primary';
 const btn = 'inline-flex items-center justify-center gap-gutter-sm px-gutter-lg h-10 rounded-ctl bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors font-label text-label-lg';
+const btn2 = 'inline-flex items-center justify-center gap-gutter-sm px-gutter-lg h-10 rounded-ctl bg-light-surface-container-low border border-light-outline-variant hover:bg-light-surface-container transition-colors font-label text-label-lg';
 const pad = (n: number) => String(n).padStart(2, '0');
 
 export default function Home() {
   const [state, setState] = useState<AppState | null>(null);
   const [skew, setSkew] = useState(0); // server time - browser time
   const [clock, setClock] = useState(0); // browser time, refreshed every second
-  const initFor = useRef('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<'join' | 'create'>('join');
   const [name, setName] = useState('');
   const [teamName, setTeamName] = useState('');
   const [teamId, setTeamId] = useState('');
-  const [qty, setQty] = useState({ full: 1, half: 0 });
   const [saved, setSaved] = useState('');
 
-  const apply = useCallback((s: AppState) => {
-    setState(s); setSkew(s.session.now - Date.now()); setClock(Date.now());
-    // Start the quantity pickers from the user's saved vote (once per user).
-    if (s.me && initFor.current !== s.me.memberId) {
-      initFor.current = s.me.memberId;
-      if (s.me.vote) setQty({ full: s.me.vote.fullQuantity, half: s.me.vote.halfQuantity });
-    }
-  }, []);
+  const apply = useCallback((s: AppState) => { setState(s); setSkew(s.session.now - Date.now()); setClock(Date.now()); }, []);
   const load = useCallback(() => fetch('/api/state').then((r) => r.json()).then((s) => !s.error && apply(s)).catch(() => {}), [apply]);
 
   useEffect(() => { load(); const t = setInterval(load, 10000); return () => clearInterval(t); }, [load]);
@@ -60,11 +52,7 @@ export default function Home() {
   const selTeam = teamId || teams[0]?.id || '';
   const people = teams.reduce((s, t) => s + t.members.length, 0);
   const voted = teams.reduce((s, t) => s + t.members.filter((m) => m.voted).length, 0);
-  const cost = qty.full * FOOD.full.price + qty.half * FOOD.half.price;
   const dateLabel = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Colombo', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(clock + skew));
-  const parts = [qty.full && `${qty.full} Full`, qty.half && `${qty.half} Half`].filter(Boolean).join(', ') || 'No portions selected';
-
-  const step = (k: 'full' | 'half', d: number) => { setSaved(''); setQty((q) => ({ ...q, [k]: Math.max(0, Math.min(50, q[k] + d)) })); };
 
   return (
     <div className="max-w-5xl mx-auto px-gutter-md md:px-gutter-lg py-gutter-lg md:py-gutter-xl flex flex-col gap-section">
@@ -153,43 +141,19 @@ export default function Home() {
           <section className="flex flex-col gap-gutter-md">
             <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-gutter-xs">
               <h2 className="font-headline text-headline-md">Vote for Today&apos;s Lunch</h2>
-              <p className="font-body text-body-sm text-light-on-surface-variant">{closed ? 'Voting closed at 10:30 AM.' : 'Choose your portions and submit before 10:30 AM.'}</p>
+              <p className="font-body text-body-sm text-light-on-surface-variant">{closed ? 'Voting closed at 10:30 AM.' : 'Vote if you are having lunch. You can withdraw before 10:30 AM.'}</p>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md items-stretch">
-              {(['full', 'half'] as const).map((k) => (
-                <article key={k} className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md shadow-sm overflow-hidden flex flex-col">
-                  <div className="relative h-32 bg-secondary-95 flex items-center justify-center text-light-secondary">
-                    <Soup size={k === 'full' ? 64 : 48} strokeWidth={1.5} aria-hidden />
-                    <span className="absolute top-gutter-md left-gutter-md inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-secondary-95 text-light-secondary border border-light-outline-variant">
-                      <Users size={14} /><span className="font-label text-label-sm">Serves {FOOD[k].serves} people</span>
-                    </span>
-                  </div>
-                  <div className="p-gutter-lg flex flex-col gap-gutter-md flex-1 justify-between">
-                    <div className="flex items-start justify-between gap-gutter-md">
-                      <h3 className="font-title text-title-lg uppercase">{FOOD[k].label} portion</h3>
-                      <span className="font-headline text-headline-md text-light-secondary tabular-nums">{lkr(FOOD[k].price)}</span>
-                    </div>
-                    <footer className="pt-gutter-md border-t border-light-outline-variant flex items-center justify-between gap-gutter-md">
-                      <span className="font-label text-label-md text-light-on-surface-variant">Quantity</span>
-                      <div className="inline-flex items-center gap-gutter-sm">
-                        <button type="button" aria-label={`Decrease ${k} quantity`} disabled={!open} onClick={() => step(k, -1)} className="inline-flex items-center justify-center w-9 h-9 rounded-ctl bg-light-surface-container-low border border-light-outline-variant hover:bg-light-surface-container"><Minus size={18} /></button>
-                        <span aria-live="polite" className="w-8 text-center font-title text-title-lg tabular-nums">{qty[k]}</span>
-                        <button type="button" aria-label={`Increase ${k} quantity`} disabled={!open} onClick={() => step(k, 1)} className="inline-flex items-center justify-center w-9 h-9 rounded-ctl bg-light-surface-container-low border border-light-outline-variant hover:bg-light-surface-container"><Plus size={18} /></button>
-                      </div>
-                    </footer>
-                  </div>
-                </article>
-              ))}
-            </div>
-
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md shadow-sm">
-              <div className="flex flex-col gap-gutter-xs">
-                <span className="font-title text-title-md tabular-nums">{closed && !me.vote ? 'You did not submit a vote.' : `${closed ? 'Your vote' : 'Selected'}: ${parts} (${lkr(cost)})`}</span>
-                <span className="font-body text-body-sm text-light-on-surface-variant">{closed ? 'Votes can no longer be changed.' : 'You can update your vote anytime before 10:30 AM.'}</span>
+              <div className="flex items-center gap-gutter-md">
+                <span className="inline-flex items-center justify-center w-12 h-12 rounded-md bg-secondary-95 text-light-secondary shrink-0"><Soup size={28} strokeWidth={1.5} aria-hidden /></span>
+                <div className="flex flex-col gap-gutter-xs">
+                  <span className="font-title text-title-md">{me.voted ? 'You\u2019re in for lunch.' : closed ? 'You did not vote.' : 'Having lunch today?'}</span>
+                  <span className="font-body text-body-sm text-light-on-surface-variant">Portions are worked out from your team&apos;s votes, cheapest mix: Full {lkr(FOOD.full.price)} serves {FOOD.full.serves}, Half {lkr(FOOD.half.price)} serves {FOOD.half.serves}.</span>
+                </div>
               </div>
-              <button type="button" disabled={busy || !open} onClick={() => send('/api/vote', { fullQuantity: qty.full, halfQuantity: qty.half }, `Vote saved: ${parts}.`)} className={`${btn} h-11 px-gutter-xl`}>
-                <CheckCircle2 size={20} />{me.vote ? 'Update My Vote' : 'Submit My Vote'}
-              </button>
+              {open && (me.voted
+                ? <button type="button" disabled={busy} onClick={() => send('/api/vote', { vote: false }, 'Vote withdrawn.')} className={`${btn2} h-11 px-gutter-xl`}>Withdraw My Vote</button>
+                : <button type="button" disabled={busy} onClick={() => send('/api/vote', { vote: true }, 'Vote saved. You\u2019re in for lunch.')} className={`${btn} h-11 px-gutter-xl`}><CheckCircle2 size={20} />Vote</button>)}
             </div>
             {saved && <div role="status" className="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md bg-primary-95 border border-light-outline-variant text-light-primary font-body text-body-md"><BadgeCheck size={20} />{saved}</div>}
           </section>
@@ -215,7 +179,7 @@ export default function Home() {
         <section className="flex flex-col gap-gutter-md">
           <div className="flex items-baseline justify-between gap-gutter-sm">
             <h2 className="font-headline text-headline-md">Teams</h2>
-            <span className="font-body text-body-sm text-light-on-surface-variant">Costs split evenly per team</span>
+            <span className="font-body text-body-sm text-light-on-surface-variant">Each team&apos;s cost is split among its voters</span>
           </div>
           {teams.length === 0
             ? <p className="font-body text-body-md text-light-on-surface-variant">No teams yet. Create the first one above.</p>
