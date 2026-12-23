@@ -38,6 +38,8 @@ const Vote = new Schema({
   memberId: { type: Schema.Types.ObjectId, required: true, unique: true }, // one vote per member; the doc existing = "I'm having lunch"
   teamId: { type: Schema.Types.ObjectId, required: true },
   sessionId: { type: Schema.Types.ObjectId, required: true },
+  full: { type: Number, min: 0 }, // portions this voter chose; 0/0 or absent = "count me in" (portions from headcount)
+  half: { type: Number, min: 0 },
   updatedAt: { type: Date, default: Date.now },
 }, opts);
 Vote.index({ sessionId: 1 });

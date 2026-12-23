@@ -1,5 +1,5 @@
 import type { AppState } from '@/lib/state';
-import { lkr, lkr2 } from '@/lib/config';
+import { lkr, lkr2, pickLabel } from '@/lib/config';
 
 type Team = AppState['teams'][number];
 
@@ -23,9 +23,9 @@ export default function TeamCard({ team, meId, myTeam }: { team: Team; meId?: st
             {team.members.map((m) => (
               <li key={m.id} className="flex items-center justify-between gap-gutter-sm py-gutter-xs">
                 <span className="font-body text-body-md break-all">{m.name}{m.id === meId ? ' (You)' : ''}</span>
-                <span className={`inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full shrink-0 ${m.voted ? 'bg-primary-95 text-light-primary' : 'bg-light-surface-container text-light-on-surface-variant'}`}>
-                  <span className={`w-2 h-2 rounded-full ${m.voted ? 'bg-light-primary' : 'bg-light-outline'}`} aria-hidden />
-                  <span className="font-label text-label-sm">{m.voted ? 'Voted ✓' : 'Not voted'}</span>
+                <span className={`inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full shrink-0 ${m.vote ? 'bg-primary-95 text-light-primary' : 'bg-light-surface-container text-light-on-surface-variant'}`}>
+                  <span className={`w-2 h-2 rounded-full ${m.vote ? 'bg-light-primary' : 'bg-light-outline'}`} aria-hidden />
+                  <span className="font-label text-label-sm">{!m.vote ? 'Not voted' : m.vote.full + m.vote.half ? `Voted · ${pickLabel(m.vote)}` : 'Voted ✓'}</span>
                 </span>
               </li>
             ))}

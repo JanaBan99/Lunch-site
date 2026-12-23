@@ -13,9 +13,19 @@ for (let n = 1; n <= 60; n++)
     for (let h = 0; h <= n; h++)
       if (f * 3 + h * 2 >= n) assert.ok(portions(n).total <= f * 350 + h * 300, `${n}: ${f}F+${h}H is cheaper`);
 
-const a = calcTeam(5); // 1 Full + 1 Half = 650
+const auto = (n: number) => Array.from({ length: n }, () => ({ full: 0, half: 0 })); // n "count me in" votes
+const a = calcTeam(auto(5)); // 1 Full + 1 Half = 650
 assert.deepEqual([a.full, a.half, a.total, a.perPerson, a.capacity, a.diff], [1, 1, 650, 130, 5, 0]);
-assert.deepEqual([calcTeam(4).total, calcTeam(4).perPerson], [600, 150]); // 2 Half
-assert.equal(calcTeam(1).diff, 1); // 1 Half for 1 person: 1 spare
-assert.equal(calcTeam(0).perPerson, 0);
+assert.deepEqual([calcTeam(auto(4)).total, calcTeam(auto(4)).perPerson], [600, 150]); // 2 Half
+assert.equal(calcTeam(auto(1)).diff, 1); // 1 Half for 1 person: 1 spare
+assert.equal(calcTeam([]).perPerson, 0);
+
+// chosen portions are kept; only uncovered voters are topped up
+const pick = (full: number, half: number) => ({ full, half });
+let t = calcTeam([pick(0, 2), ...auto(4)]); // 2 Half feed 4 of 5 => +1 Half
+assert.deepEqual([t.full, t.half, t.total, t.perPerson, t.diff], [0, 3, 900, 180, 1]);
+t = calcTeam([pick(1, 0), ...auto(4)]); // 1 Full feeds 3 of 5 => +1 Half
+assert.deepEqual([t.full, t.half, t.total], [1, 1, 650]);
+t = calcTeam([pick(2, 0), pick(0, 1)]); // over-ordering is kept, no top-up
+assert.deepEqual([t.full, t.half, t.total, t.perPerson, t.capacity, t.diff], [2, 1, 1000, 500, 8, 6]);
 console.log('calc ok');
