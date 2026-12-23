@@ -1,6 +1,6 @@
 # Lunch Together: system documentation
 
-A one-page web app where office colleagues form teams, vote if they are having lunch, and see the Full / Half portions their team gets and what each voter owes.
+A one-page web app where office colleagues form teams, vote if they are having lunch (either just counting themselves in or choosing Full / Half portions), and see the portions their team gets and what each voter owes.
 
 - **Stack:** Next.js 16 (App Router) · TypeScript · Tailwind CSS v4 · Mongoose · MongoDB Atlas · Lucide icons · Vercel
 - **Pages:** exactly one (`/`). No admin area, no login screen.
@@ -32,8 +32,12 @@ A one-page web app where office colleagues form teams, vote if they are having l
 
 1. Open the site. Before 08:30 you only see the countdown.
 2. **Create a team** (your name + team name) *or* **join a team** (your name + pick one from the list). You can only be in one team per day.
-3. The **voting section** appears. Press **Vote** if you are having lunch. You do not pick portions: they are assigned from your team's number of votes (section 4). Until 10:30 you can press **Withdraw My Vote** (and vote again).
-4. **Team cards** (visible to everyone) show members and who has voted, the assigned Full/Half portions, total cost, servings vs. voters (spare servings) and the **contribution per voter**.
+3. The **voting section** appears. Pick one:
+   * **Count me in**: you don't pick portions; your team's headcount decides them (section 4).
+   * **Choose Full / Half**: set how many Full and Half portions you want with the − / + buttons.
+
+   Press **Vote**. Until 10:30 you can change your choice (**Update My Vote**) or press **Withdraw My Vote** (and vote again).
+4. **Team cards** (visible to everyone) show members and who has voted (with the portions they chose, if any), the assigned Full/Half portions, total cost, servings vs. voters (spare servings) and the **contribution per voter**.
 5. The **Voting Status** card shows how many have voted and, for all teams together, the Full and Half portion counts and the **total money collected**.
 6. The page refreshes itself every 10 seconds, so other people's changes appear automatically.
 
@@ -43,26 +47,30 @@ Code: [`lib/calc.ts`](lib/calc.ts), tested in `test/calc.test.ts`.
 
 ```
 Voters          = team members who voted
-Full, Half      = the cheapest mix whose servings (Full × 3 + Half × 2) feed every voter
+Chosen          = sum of the Full / Half portions voters chose ("Count me in" votes choose 0 / 0)
+Uncovered       = max(0, voters − (chosen Full × 3 + chosen Half × 2))
+Full, Half      = chosen + the cheapest mix that feeds the uncovered voters
 Team total      = Full × 350 + Half × 300
 Per voter       = Team total / voters        (members who did not vote pay nothing)
 Spare servings  = Full × 3 + Half × 2 − voters
 ```
+
+If nobody chooses portions, a team simply gets the cheapest mix for its voters:
 
 | Voters | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Portions | 1H | 1H | 1F | 2H | 1F+1H | 2F | 1F+2H | 2F+1H | 3F | 2F+2H |
 | Total (Rs.) | 300 | 300 | 350 | 600 | 650 | 700 | 950 | 1000 | 1050 | 1300 |
 
-Example: **Team A (5 voters): 1 Full + 1 Half = Rs. 650, Rs. 130.00 each. Team B (4 voters): 2 Half = Rs. 600, Rs. 150.00 each.** Each team uses only its own votes.
-A vote is one record per member (voting twice does nothing, withdrawing deletes it). Portions and costs are recalculated on every read (nothing is cached or stored), and follow the prices/servings in `lib/config.ts`.
+Example: **Team A (5 voters, all "Count me in"): 1 Full + 1 Half = Rs. 650, Rs. 130.00 each. Team B (3 voters, one chose 1 Half): that Half feeds 2, the 3rd is topped up with 1 Half = 2 Half, Rs. 600, Rs. 200.00 each.** Portions someone chooses are always ordered, even if they feed more people than voted (the spare servings are shown). Each team uses only its own votes.
+A vote is one record per member (voting again updates it, withdrawing deletes it). Portions and costs are recalculated on every read (nothing is cached or stored), and follow the prices/servings in `lib/config.ts`.
 
 ## 5. Identity and security
 
 No passwords. After you create/join a team the server sets a random **httpOnly cookie** (`lt_token`, 256-bit, 24 h, `SameSite=Lax`, `Secure` in production). Only its SHA-256 **hash** is stored in the database. Your name alone never authorizes anything:
 
 * Votes are always saved for the member identified by the **cookie**; any member/team id in a request body is ignored, so nobody can change someone else's vote.
-* Inputs are validated on the server: names are Unicode-normalized, control/zero-width/invisible characters and `<>` are removed, whitespace collapsed, max 40 characters; a vote body must be exactly `{"vote": true}` or `{"vote": false}`; ids must be valid ObjectIds; bodies must be `application/json` and under 2 KB (this also blocks cross-site form posts).
+* Inputs are validated on the server: names are Unicode-normalized, control/zero-width/invisible characters and `<>` are removed, whitespace collapsed, max 40 characters; a vote body must be `{"vote": true}` (optionally with `full` and `half`, whole numbers 0–50, `MAX_QTY` in `lib/config.ts`) or `{"vote": false}`; ids must be valid ObjectIds; bodies must be `application/json` and under 2 KB (this also blocks cross-site form posts).
 * Name uniqueness is case-insensitive and ignores look-alike width/invisible tricks (`Amal`, `ＡＭＡＬ`, `Am​al` are the same person).
 * The MongoDB connection string only exists in server-side environment variables. It is never sent to the browser and is **not in git** (`.env*` is git-ignored; only the empty `.env.example` is committed).
 
@@ -76,7 +84,7 @@ Known limits (by design, to stay simple): if someone clears their cookies after 
 | `teams` | `name`, `normalizedName`, `sessionId`, `createdAt` | unique (`sessionId`,`normalizedName`); TTL on `createdAt` |
 | `members` | `name`, `normalizedName`, `teamId`, `sessionId`, `tokenHash`, `createdAt` | unique (`sessionId`,`normalizedName`) ⇒ one team per person per day; TTL on `createdAt` |
 | `logs` | `t`, `event`, `data` (see section 7) | TTL on `t` |
-| `votes` | `memberId`, `teamId`, `sessionId`, `updatedAt` (the record existing = voted) | unique `memberId` ⇒ one vote per member; `sessionId`; TTL on `updatedAt` |
+| `votes` | `memberId`, `teamId`, `sessionId`, `full`, `half` (chosen portions; 0 or absent = "Count me in"), `updatedAt` (the record existing = voted) | unique `memberId` ⇒ one vote per member; `sessionId`; TTL on `updatedAt` |
 
 Indexes are built automatically before the first request (`lib/db.ts`). The unique indexes are what make duplicates impossible even when two requests arrive at the same instant.
 
@@ -95,7 +103,8 @@ Every important action is logged (`lib/log.ts`). Each event is one JSON line wit
 | `session_closed` | first request after 10:30 marks the session closed | date |
 | `team_created` | a team is created | team, by |
 | `member_joined` | someone joins (or creates) a team | name, team, createdTeam |
-| `vote_submitted` | a member votes (a repeat vote is not logged) | member, teamId |
+| `vote_submitted` | a member votes (a repeat of the same vote is not logged) | member, teamId, full, half |
+| `vote_updated` | a member changes their chosen portions | member, teamId, full, half, previous |
 | `vote_withdrawn` | a member withdraws their vote | member, teamId |
 | `join_rejected` | refused: not open yet / closed / already in a team / name taken / team name taken | reason, name |
 | `vote_rejected` | refused: not open yet / closed / not joined | reason |
@@ -104,7 +113,7 @@ Invalid-input rejections (malformed body) are printed but **not** stored in Mong
 
 **Where to read it**
 
-1. **Vercel:** project → **Logs** (or `vercel logs --follow` in a terminal). Search for an event name such as `vote_updated` or a person's name. Vercel keeps runtime logs only for a limited time (depends on your plan).
+1. **Vercel:** project → **Logs** (or `vercel logs --follow` in a terminal). Search for an event name such as `vote_submitted` or a person's name. Vercel keeps runtime logs only for a limited time (depends on your plan).
 2. **MongoDB (14 days):** the `logs` collection. Export it to a readable file on your PC with `npm run logs` (all 14 days) or `npm run logs -- 2` (last 2 days). Output: `logs/export-YYYY-MM-DD.log`, e.g.
    `2026-12-22 08:41:03  member_joined    name="Amal" team="Team A"`
 3. **Local file:** when you run the app on your own computer it also appends to `logs/lunch.log` (Vercel's disk is read-only, so this is skipped there). The `logs/` folder is git-ignored.
@@ -123,7 +132,7 @@ app/api/state/route.ts    GET  current session + teams + "me"
 app/api/join/route.ts     POST create team (+ first member) or join team
 app/api/vote/route.ts     POST vote / withdraw my vote
 lib/config.ts             Prices, serving sizes, open/close times, retention
-lib/calc.ts               Portions from vote count (cheapest mix), team cost
+lib/calc.ts               Team portions: chosen portions + cheapest mix for uncovered voters, team cost
 lib/db.ts                 Cached Mongoose connection (reused across serverless invocations)
 lib/models.ts             Schemas + indexes (unique + TTL)
 lib/session.ts            Daily session (phase logic), cookie identity, name sanitizing
@@ -140,7 +149,7 @@ API summary (all JSON):
 |---|---|---|---|
 | `GET /api/state` | none | session (`phase`, times), `me`, `teams[]` | 500 |
 | `POST /api/join` | `{name, teamId}` or `{name, teamName}` | full state + cookie | 400 invalid, 403 not open/closed, 409 already in a team / name or team name taken |
-| `POST /api/vote` | `{vote: true}` or `{vote: false}` | full state | 400 invalid, 401 not joined, 403 not open/closed |
+| `POST /api/vote` | `{vote: true}`, `{vote: true, full, half}` or `{vote: false}` | full state | 400 invalid, 401 not joined, 403 not open/closed |
 
 ## 9. Run, test, deploy
 

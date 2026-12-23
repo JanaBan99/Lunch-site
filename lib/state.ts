@@ -10,16 +10,16 @@ export async function buildState() {
     MemberModel.find({ sessionId: s.id }).sort({ createdAt: 1 }).lean(),
     VoteModel.find({ sessionId: s.id }).lean(),
   ]);
-  const voted = new Set(votes.map((v) => String(v.memberId)));
+  const voteOf = new Map(votes.map((v) => [String(v.memberId), { full: v.full ?? 0, half: v.half ?? 0 }]));
   return {
     session: { date: s.date, openingTime: s.openingTime.toISOString(), closingTime: s.closingTime.toISOString(), phase: s.phase, now: Date.now() },
-    me: me && { memberId: String(me._id), name: me.name, teamId: String(me.teamId), voted: voted.has(String(me._id)) },
+    me: me && { memberId: String(me._id), name: me.name, teamId: String(me.teamId), vote: voteOf.get(String(me._id)) ?? null },
     teams: teams.map((t) => {
       const ms = members.filter((m) => String(m.teamId) === String(t._id));
       return {
         id: String(t._id), name: t.name,
-        members: ms.map((m) => ({ id: String(m._id), name: m.name, voted: voted.has(String(m._id)) })),
-        ...calcTeam(ms.filter((m) => voted.has(String(m._id))).length),
+        members: ms.map((m) => ({ id: String(m._id), name: m.name, vote: voteOf.get(String(m._id)) ?? null })),
+        ...calcTeam(ms.flatMap((m) => voteOf.get(String(m._id)) ?? [])),
       };
     }),
   };

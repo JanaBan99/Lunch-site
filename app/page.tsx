@@ -1,9 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { UtensilsCrossed, Soup, CalendarDays, Clock, Users, UserPlus, PlusCircle, CheckCircle2, BadgeCheck } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { UtensilsCrossed, Soup, CalendarDays, Clock, Users, UserPlus, PlusCircle, CheckCircle2, BadgeCheck, Minus, Plus } from 'lucide-react';
 import type { AppState } from '@/lib/state';
-import { FOOD, lkr } from '@/lib/config';
+import { FOOD, MAX_QTY, lkr, pickLabel } from '@/lib/config';
 import TeamCard from './TeamCard';
 
 const input = 'w-full rounded-ctl border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md placeholder:text-light-on-surface-variant focus:outline-none focus:border-light-primary focus:ring-1 focus:ring-light-primary';
@@ -22,8 +22,19 @@ export default function Home() {
   const [teamName, setTeamName] = useState('');
   const [teamId, setTeamId] = useState('');
   const [saved, setSaved] = useState('');
+  const [choose, setChoose] = useState(false); // false = count me in, true = I choose the portions
+  const [qty, setQty] = useState({ full: 1, half: 0 });
+  const initFor = useRef('');
 
-  const apply = useCallback((s: AppState) => { setState(s); setSkew(s.session.now - Date.now()); setClock(Date.now()); }, []);
+  const apply = useCallback((s: AppState) => {
+    setState(s); setSkew(s.session.now - Date.now()); setClock(Date.now());
+    // Start the vote picker from the user's saved vote (once per user).
+    if (s.me && initFor.current !== s.me.memberId) {
+      initFor.current = s.me.memberId;
+      const v = s.me.vote;
+      if (v && v.full + v.half > 0) { setChoose(true); setQty(v); }
+    }
+  }, []);
   const load = useCallback(() => fetch('/api/state').then((r) => r.json()).then((s) => !s.error && apply(s)).catch(() => {}), [apply]);
 
   useEffect(() => { load(); const t = setInterval(load, 10000); return () => clearInterval(t); }, [load]);
@@ -51,8 +62,10 @@ export default function Home() {
   const myTeam = teams.find((t) => t.id === me?.teamId);
   const selTeam = teamId || teams[0]?.id || '';
   const people = teams.reduce((s, t) => s + t.members.length, 0);
-  const voted = teams.reduce((s, t) => s + t.members.filter((m) => m.voted).length, 0);
+  const voted = teams.reduce((s, t) => s + t.voters, 0);
   const sum = (k: 'full' | 'half' | 'total') => teams.reduce((s, t) => s + t[k], 0); // all teams together
+  const step = (k: 'full' | 'half', d: number) => { setSaved(''); setQty((q) => ({ ...q, [k]: Math.max(0, Math.min(MAX_QTY, q[k] + d)) })); };
+  const myPick = me?.vote && me.vote.full + me.vote.half > 0 ? pickLabel(me.vote) : '';
   const dateLabel = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Colombo', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(clock + skew));
 
   return (
@@ -144,17 +157,50 @@ export default function Home() {
               <h2 className="font-headline text-headline-md">Vote for Today&apos;s Lunch</h2>
               <p className="font-body text-body-sm text-light-on-surface-variant">{closed ? 'Voting closed at 10:30 AM.' : 'Vote if you are having lunch. You can withdraw before 10:30 AM.'}</p>
             </div>
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md shadow-sm">
+            <div className="flex flex-col gap-gutter-md bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md shadow-sm">
               <div className="flex items-center gap-gutter-md">
                 <span className="inline-flex items-center justify-center w-12 h-12 rounded-md bg-secondary-95 text-light-secondary shrink-0"><Soup size={28} strokeWidth={1.5} aria-hidden /></span>
                 <div className="flex flex-col gap-gutter-xs">
-                  <span className="font-title text-title-md">{me.voted ? 'You\u2019re in for lunch.' : closed ? 'You did not vote.' : 'Having lunch today?'}</span>
-                  <span className="font-body text-body-sm text-light-on-surface-variant">Portions are worked out from your team&apos;s votes, cheapest mix: Full {lkr(FOOD.full.price)} serves {FOOD.full.serves}, Half {lkr(FOOD.half.price)} serves {FOOD.half.serves}.</span>
+                  <span className="font-title text-title-md">{me.vote ? `You\u2019re in for lunch${myPick ? `: ${myPick}` : ' (portions from headcount)'}.` : closed ? 'You did not vote.' : 'Having lunch today?'}</span>
+                  <span className="font-body text-body-sm text-light-on-surface-variant">Full {lkr(FOOD.full.price)} serves {FOOD.full.serves}, Half {lkr(FOOD.half.price)} serves {FOOD.half.serves}. Your team orders the portions members choose, then the cheapest mix for anyone not yet covered.</span>
                 </div>
               </div>
-              {open && (me.voted
-                ? <button type="button" disabled={busy} onClick={() => send('/api/vote', { vote: false }, 'Vote withdrawn.')} className={`${btn2} h-11 px-gutter-xl`}>Withdraw My Vote</button>
-                : <button type="button" disabled={busy} onClick={() => send('/api/vote', { vote: true }, 'Vote saved. You\u2019re in for lunch.')} className={`${btn} h-11 px-gutter-xl`}><CheckCircle2 size={20} />Vote</button>)}
+              {open && (
+                <>
+                  <div className="inline-flex p-gutter-xs rounded-ctl bg-light-surface-container-low border border-light-outline-variant self-start" role="group" aria-label="How to vote">
+                    {([false, true] as const).map((c) => (
+                      <button key={String(c)} aria-pressed={choose === c} type="button" onClick={() => { setChoose(c); setSaved(''); }}
+                        className={`px-gutter-md py-gutter-xs rounded-sm font-label text-label-lg transition-colors ${choose === c ? 'bg-light-surface-container-lowest shadow-sm' : 'text-light-on-surface-variant hover:text-light-on-surface'}`}>
+                        {c ? 'Choose Full / Half' : 'Count me in'}
+                      </button>
+                    ))}
+                  </div>
+                  {choose && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+                      {(['full', 'half'] as const).map((k) => (
+                        <div key={k} className="flex items-center justify-between gap-gutter-md rounded-ctl bg-light-surface-container-low border border-light-outline-variant px-gutter-md py-gutter-sm">
+                          <div className="flex flex-col">
+                            <span className="font-title text-title-md uppercase">{FOOD[k].label}</span>
+                            <span className="font-body text-body-sm text-light-on-surface-variant">{lkr(FOOD[k].price)} · serves {FOOD[k].serves}</span>
+                          </div>
+                          <div className="inline-flex items-center gap-gutter-sm">
+                            <button type="button" aria-label={`Decrease ${k} quantity`} onClick={() => step(k, -1)} className="inline-flex items-center justify-center w-9 h-9 rounded-ctl bg-light-surface-container-lowest border border-light-outline-variant hover:bg-light-surface-container"><Minus size={18} /></button>
+                            <span aria-live="polite" className="w-8 text-center font-title text-title-lg tabular-nums">{qty[k]}</span>
+                            <button type="button" aria-label={`Increase ${k} quantity`} onClick={() => step(k, 1)} className="inline-flex items-center justify-center w-9 h-9 rounded-ctl bg-light-surface-container-lowest border border-light-outline-variant hover:bg-light-surface-container"><Plus size={18} /></button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <div className="flex flex-wrap items-center gap-gutter-sm">
+                    <button type="button" disabled={busy || (choose && qty.full + qty.half === 0)} className={`${btn} h-11 px-gutter-xl`}
+                      onClick={() => send('/api/vote', choose ? { vote: true, ...qty } : { vote: true }, `Vote saved: ${choose ? `${pickLabel(qty)} (${lkr(qty.full * FOOD.full.price + qty.half * FOOD.half.price)})` : 'counted in, portions from headcount'}.`)}>
+                      <CheckCircle2 size={20} />{me.vote ? 'Update My Vote' : 'Vote'}
+                    </button>
+                    {me.vote && <button type="button" disabled={busy} onClick={() => send('/api/vote', { vote: false }, 'Vote withdrawn.')} className={`${btn2} h-11 px-gutter-xl`}>Withdraw My Vote</button>}
+                  </div>
+                </>
+              )}
             </div>
             {saved && <div role="status" className="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md bg-primary-95 border border-light-outline-variant text-light-primary font-body text-body-md"><BadgeCheck size={20} />{saved}</div>}
           </section>
